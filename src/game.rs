@@ -460,6 +460,12 @@ impl Game {
         // The last picture is taken at the very end; the others are spread before it.
         let times: Vec<u64> = (1..=n as u64).map(|i| total * i / n as u64).collect();
         self.freeze(false)?;
+        // A thawed game loses the first key that is held for another one.
+        if steps.iter().any(|s| !s.text.is_empty() || s.keys.iter().any(|k| modifier(&k.to_lowercase()))) {
+            let began = Instant::now();
+            self.screen.wake()?;
+            self.played += began.elapsed();
+        }
         let began = Instant::now();
         let from = self.played.as_secs_f64();
         let camera = &self.camera;
@@ -539,7 +545,7 @@ impl Game {
                 if let Some([x, y]) = s.point {
                     self.screen.point(x, y)?;
                 }
-                for k in want.difference(&keys) {
+                for k in press_order(want.difference(&keys)) {
                     self.screen.key(k, true)?;
                 }
                 for b in press.difference(&buttons) {
@@ -587,6 +593,17 @@ impl Game {
         }
         Ok(to)
     }
+}
+
+fn modifier(key: &str) -> bool {
+    matches!(key, "ctrl" | "shift" | "alt")
+}
+
+/// Ctrl, shift and alt first: "ctrl" and "a" of one step mean Ctrl+A, not an "a" and then Ctrl.
+fn press_order<'a>(keys: impl Iterator<Item = &'a String>) -> Vec<&'a String> {
+    let mut all: Vec<&String> = keys.collect();
+    all.sort_by_key(|k| !modifier(k));
+    all
 }
 
 fn wait<T>(most: Duration, mut ready: impl FnMut() -> Result<Option<T>>) -> Result<Option<T>> {
@@ -671,6 +688,12 @@ mod tests {
     fn args(s: &Start) -> Result<String> {
         let dir = tempfile::tempdir()?;
         Ok(sandbox(s, dir.path(), ":9")?.join(" ".as_ref()).into_string().unwrap())
+    }
+
+    #[test]
+    fn shortcuts_begin_with_ctrl() {
+        let keys: BTreeSet<String> = ["a", "ctrl", "shift", "alt", "z"].map(String::from).into();
+        assert_eq!(press_order(keys.iter()), ["alt", "ctrl", "shift", "a", "z"]);
     }
 
     #[test]

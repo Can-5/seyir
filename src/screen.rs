@@ -29,17 +29,22 @@ pub struct Screen {
     keys: HashMap<u32, (u8, Option<u32>)>,
 }
 
+/// The layout only arrives with the first key. Shift does nothing by itself.
+fn wake(x: &impl Connection, root: u32) -> Result<()> {
+    for kind in [KEY_DOWN, KEY_UP] {
+        x.xtest_fake_input(kind, 50, 0, root, 0, 0, 0)?.check()?;
+        std::thread::sleep(Duration::from_millis(80));
+    }
+    Ok(())
+}
+
 impl Screen {
     pub fn open(display: &str) -> Result<Self> {
         let (x, n) = x11rb::connect(Some(display)).context("the hidden screen does not answer")?;
         let s = &x.setup().roots[n];
         let (root, width, height) = (s.root, s.width_in_pixels, s.height_in_pixels);
         x.xtest_get_version(2, 2)?.reply().context("no XTEST on the hidden screen")?;
-        // The layout only arrives with the first key. Shift does nothing by itself.
-        for kind in [KEY_DOWN, KEY_UP] {
-            x.xtest_fake_input(kind, 50, 0, root, 0, 0, 0)?.check()?;
-            std::thread::sleep(Duration::from_millis(80));
-        }
+        wake(&x, root)?;
         let (min, max) = (x.setup().min_keycode, x.setup().max_keycode);
         let map = x.get_keyboard_mapping(min, max - min + 1)?.reply()?;
         let mut keys = HashMap::new();
@@ -52,6 +57,12 @@ impl Screen {
             }
         }
         Ok(Self { x, root, width, height, keys })
+    }
+
+    /// Lets the window in front take note of the keyboard. Without it the first key held for a
+    /// shortcut is lost: Ctrl+A types an "a".
+    pub fn wake(&self) -> Result<()> {
+        wake(&self.x, self.root)
     }
 
     pub fn size(&self) -> (u16, u16) {

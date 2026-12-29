@@ -3,7 +3,7 @@ members = ["crates/clock"]
 
 [package]
 name = "seyir"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2024"
 license = "MIT"
 description = "Lets Claude watch videos and play games"
