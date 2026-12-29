@@ -1,0 +1,9 @@
+[env]
+# The bindings that come with whisper-rs are used, so that no libclang is needed.
+WHISPER_DONT_GENERATE_BINDINGS = "1"
+# The package must run on other computers too, not only on processors like the builder's.
+GGML_NATIVE = "OFF"
+GGML_AVX = "ON"
+GGML_AVX2 = "ON"
+GGML_FMA = "ON"
+GGML_F16C = "ON"

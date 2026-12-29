@@ -1,0 +1,7 @@
+{
+  "name": "seyir",
+  "owner": { "name": "Can-5" },
+  "plugins": [
+    { "name": "seyir", "source": "./", "description": "Watch videos and play games" }
+  ]
+}

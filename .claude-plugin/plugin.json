@@ -1,0 +1,9 @@
+{
+  "name": "seyir",
+  "version": "0.1.0",
+  "description": "Lets Claude watch videos and play games on a hidden screen",
+  "author": { "name": "Can-5" },
+  "repository": "https://github.com/Can-5/seyir",
+  "license": "MIT",
+  "mcpServers": { "seyir": { "command": "seyir", "args": ["mcp"] } }
+}
